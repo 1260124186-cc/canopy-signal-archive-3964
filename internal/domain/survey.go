@@ -44,7 +44,10 @@ func (s Survey) Validate() error {
 	return nil
 }
 
-func (s Survey) IsOpen() bool         { return s.Status == StatusCollecting || s.Status == StatusReviewed }
+func (s Survey) IsOpen() bool { return s.Status == StatusCollecting }
+func (s Survey) IsClosed() bool {
+	return s.Status == StatusReviewed || s.Status == StatusNeedsAttention
+}
 func (s Survey) CanReview() bool      { return s.Status == StatusCollecting }
 func (s Survey) DisplayLabel() string { return s.Name + " @ " + s.Location }
 func (s Survey) WithReview(reviewer, note string, status SurveyStatus) Survey {

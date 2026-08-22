@@ -25,7 +25,7 @@ func (p *Pipeline) Prepare(ctx context.Context, survey domain.Survey, sample dom
 	if err != nil {
 		return domain.Sample{}, err
 	}
-	if !current.IsOpen() && !survey.IsOpen() {
+	if current.IsClosed() {
 		return domain.Sample{}, fmt.Errorf("%w: %s", apperrors.ErrClosed, current.Status)
 	}
 	sample.SurveyID = current.ID

@@ -4,11 +4,13 @@ import (
 	"context"
 	"example.com/canopy-signal-archive/internal/classify"
 	"example.com/canopy-signal-archive/internal/domain"
+	apperrors "example.com/canopy-signal-archive/internal/errors"
 	"example.com/canopy-signal-archive/internal/ids"
 	"example.com/canopy-signal-archive/internal/ingest"
 	"example.com/canopy-signal-archive/internal/store"
 	"example.com/canopy-signal-archive/internal/telemetry"
 	"example.com/canopy-signal-archive/internal/validation"
+	"fmt"
 	"time"
 )
 
@@ -31,8 +33,8 @@ func (s *SampleService) Add(ctx context.Context, surveyID, sensor string, durati
 	if err != nil {
 		return domain.Sample{}, err
 	}
-	if survey.Status == domain.StatusReviewed {
-		survey.Status = domain.StatusCollecting
+	if survey.IsClosed() {
+		return domain.Sample{}, fmt.Errorf("%w: survey %s is %s", apperrors.ErrClosed, survey.ID, survey.Status)
 	}
 	sample := domain.Sample{ID: s.ids.SampleID(), SurveyID: surveyID, Sensor: sensor, DurationMS: duration, PeakHz: peak, CapturedAt: time.Now().UTC()}
 	sample, err = s.pipeline.Ingest(ctx, survey, sample)

@@ -39,9 +39,6 @@ func (m *MemoryRepository) GetSurvey(ctx context.Context, id string) (domain.Sur
 	if !ok {
 		return domain.Survey{}, fmt.Errorf("%w: survey %s", apperrors.ErrNotFound, id)
 	}
-	if survey.Status == domain.StatusReviewed {
-		survey.Status = domain.StatusCollecting
-	}
 	return survey, nil
 }
 func (m *MemoryRepository) UpdateSurvey(ctx context.Context, survey domain.Survey) error {
