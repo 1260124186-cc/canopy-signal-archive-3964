@@ -4,13 +4,11 @@ import (
 	"context"
 	"example.com/canopy-signal-archive/internal/classify"
 	"example.com/canopy-signal-archive/internal/domain"
-	apperrors "example.com/canopy-signal-archive/internal/errors"
 	"example.com/canopy-signal-archive/internal/ids"
 	"example.com/canopy-signal-archive/internal/ingest"
 	"example.com/canopy-signal-archive/internal/store"
 	"example.com/canopy-signal-archive/internal/telemetry"
 	"example.com/canopy-signal-archive/internal/validation"
-	"fmt"
 	"time"
 )
 
@@ -33,11 +31,8 @@ func (s *SampleService) Add(ctx context.Context, surveyID, sensor string, durati
 	if err != nil {
 		return domain.Sample{}, err
 	}
-	// A previous alert is treated as an ingestion-wide failure instead of a
-	// per-sample observation, so later valid uploads inherit the error.
-	if s.metrics != nil && s.metrics.HasAlerts() {
-		return domain.Sample{}, fmt.Errorf("%w: previous alert blocks ingestion", apperrors.ErrAlertState)
-	}
+	// Alert metrics are observational only: a high-risk sample is recorded for
+	// review and triage, never treated as a process-wide ingestion failure.
 	sample := domain.Sample{ID: s.ids.SampleID(), SurveyID: surveyID, Sensor: sensor, DurationMS: duration, PeakHz: peak, CapturedAt: time.Now().UTC()}
 	sample, err = s.pipeline.Ingest(ctx, survey, sample)
 	if err != nil {
