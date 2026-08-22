@@ -15,6 +15,11 @@ type SummaryService struct {
 func NewSummaryService(repo store.Repository, builder *export.Builder) *SummaryService {
 	return &SummaryService{repo: repo, builder: builder}
 }
+// Close releases the shared builder resource. It is a shutdown-time lifecycle
+// hook owned by the process that constructed the service, and must not be
+// invoked per request: the builder is a long-lived, reusable resource shared
+// across all summary queries, and closing it would make every subsequent
+// Get/Export call fail at the Err() guard.
 func (s *SummaryService) Close() { s.builder.Release() }
 
 func (s *SummaryService) Get(ctx context.Context, id string) (domain.Summary, error) {
@@ -25,7 +30,6 @@ func (s *SummaryService) Get(ctx context.Context, id string) (domain.Summary, er
 	if err != nil {
 		return domain.Summary{}, err
 	}
-	defer s.builder.Release()
 	return s.builder.Build(survey, samples), nil
 }
 func (s *SummaryService) Export(ctx context.Context, id string) (string, error) {
