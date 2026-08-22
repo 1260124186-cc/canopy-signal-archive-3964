@@ -1,0 +1,52 @@
+{
+  "shape": "backend",
+  "service": {
+    "command": "go run ./cmd/server --addr :18149",
+    "health": {
+      "url": "http://127.0.0.1:18149/healthz",
+      "method": "GET",
+      "status": 200,
+      "contains": "ok"
+    },
+    "api": {
+      "url": "http://127.0.0.1:18149/healthz",
+      "method": "GET",
+      "status": 200,
+      "contains": "ok"
+    },
+    "startup_timeout_seconds": 30
+  },
+  "workflow_checks": [
+    {
+      "workflow_id": "create-survey",
+      "url": "http://127.0.0.1:18149/v1/surveys",
+      "method": "POST",
+      "body": "{\"name\":\"Audit Ridge\",\"location\":\"north-canopy\",\"started_at\":\"2026-01-10T06:00:00Z\"}",
+      "status": 201,
+      "contains": "collecting"
+    },
+    {
+      "workflow_id": "ingest-sample",
+      "url": "http://127.0.0.1:18149/v1/surveys/survey-0001/samples",
+      "method": "POST",
+      "body": "{\"sensor\":\"mic-7\",\"duration_ms\":900,\"peak_hz\":440}",
+      "status": 201,
+      "contains": "routine"
+    },
+    {
+      "workflow_id": "review-survey",
+      "url": "http://127.0.0.1:18149/v1/surveys/survey-0001/review",
+      "method": "POST",
+      "body": "{\"reviewer\":\"field-lead\",\"note\":\"routine review\"}",
+      "status": 200,
+      "contains": "reviewed"
+    },
+    {
+      "workflow_id": "inspect-summary",
+      "url": "http://127.0.0.1:18149/v1/surveys/survey-0001/summary",
+      "method": "GET",
+      "status": 200,
+      "contains": "sample_count"
+    }
+  ]
+}
