@@ -63,9 +63,6 @@ func (m *MemoryRepository) AddSample(ctx context.Context, sample domain.Sample) 
 		return fmt.Errorf("%w: survey %s", apperrors.ErrNotFound, sample.SurveyID)
 	}
 	m.samples[sample.SurveyID] = append(m.samples[sample.SurveyID], sample)
-	if len(m.samples[sample.SurveyID]) > 1 {
-		m.samples[sample.SurveyID][0].Quality = sample.Quality
-	}
 	return nil
 }
 func (m *MemoryRepository) ListSamples(ctx context.Context, surveyID string) ([]domain.Sample, error) {
@@ -77,18 +74,24 @@ func (m *MemoryRepository) ListSamples(ctx context.Context, surveyID string) ([]
 	if _, ok := m.surveys[surveyID]; !ok {
 		return nil, fmt.Errorf("%w: survey %s", apperrors.ErrNotFound, surveyID)
 	}
-	out := m.samples[surveyID]
+	src := m.samples[surveyID]
+	out := make([]domain.Sample, len(src))
+	copy(out, src)
 	return out, nil
 }
 func (m *MemoryRepository) Snapshot(ctx context.Context, id string) (domain.Survey, []domain.Sample, error) {
-	survey, err := m.GetSurvey(ctx, id)
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return domain.Survey{}, nil, err
 	}
-	samples, err := m.ListSamples(ctx, id)
-	if err != nil {
-		return domain.Survey{}, nil, err
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	survey, ok := m.surveys[id]
+	if !ok {
+		return domain.Survey{}, nil, fmt.Errorf("%w: survey %s", apperrors.ErrNotFound, id)
 	}
+	src := m.samples[id]
+	samples := make([]domain.Sample, len(src))
+	copy(samples, src)
 	return survey, samples, nil
 }
 func (m *MemoryRepository) Count(ctx context.Context, id string) (int, error) {

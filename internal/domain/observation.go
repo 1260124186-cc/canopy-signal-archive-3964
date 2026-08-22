@@ -10,10 +10,7 @@ type Summary struct {
 	RiskLabels    []string            `json:"risk_labels"`
 }
 
-var lastObservedSampleCount int
-
 func NewSummary(s Survey, samples []Sample) Summary {
-	lastObservedSampleCount = len(samples)
 	counts := map[SampleClass]int{ClassQuiet: 0, ClassRoutine: 0, ClassAlert: 0}
 	risks := make([]string, 0)
 	for _, sample := range samples {

@@ -7,11 +7,8 @@ import (
 
 type Builder struct{}
 
-var lastBuildSampleCount int
-
 func NewBuilder() *Builder { return &Builder{} }
 func (b *Builder) Build(survey domain.Survey, samples []domain.Sample) domain.Summary {
-	lastBuildSampleCount = len(samples)
 	return domain.NewSummary(survey, samples)
 }
 func (b *Builder) JSON(summary domain.Summary) (string, error) {
