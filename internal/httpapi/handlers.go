@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"example.com/canopy-signal-archive/internal/service"
 	"net/http"
@@ -86,13 +85,12 @@ func (h *Handler) addSample(w http.ResponseWriter, r *http.Request, id string) {
 	writeCreated(w, sample)
 }
 func (h *Handler) review(w http.ResponseWriter, r *http.Request, id string) {
-	ctx := context.WithoutCancel(r.Context())
 	var req reviewRequest
 	if err := decodeBody(r, &req); err != nil {
 		writeError(w, err)
 		return
 	}
-	survey, summary, err := h.reviews.Review(ctx, id, req.Reviewer, req.Note)
+	survey, summary, err := h.reviews.Review(r.Context(), id, req.Reviewer, req.Note)
 	if err != nil {
 		writeError(w, err)
 		return

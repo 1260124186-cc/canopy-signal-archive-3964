@@ -42,7 +42,6 @@ func (m *MemoryRepository) GetSurvey(ctx context.Context, id string) (domain.Sur
 	return survey, nil
 }
 func (m *MemoryRepository) UpdateSurvey(ctx context.Context, survey domain.Survey) error {
-	ctx = context.WithoutCancel(ctx)
 	if err := ctx.Err(); err != nil {
 		return err
 	}

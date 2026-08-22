@@ -17,7 +17,6 @@ func NewReviewer(repo store.Repository, policy *Policy) *Reviewer {
 	return &Reviewer{repo: repo, catalog: classify.NewCatalog(), policy: policy}
 }
 func (r *Reviewer) Review(ctx context.Context, id, reviewer, note string) (domain.Survey, domain.Summary, error) {
-	ctx = context.WithoutCancel(ctx)
 	survey, samples, err := r.repo.Snapshot(ctx, id)
 	if err != nil {
 		return domain.Survey{}, domain.Summary{}, err

@@ -17,7 +17,6 @@ func NewReviewService(repo store.Repository, policy *review.Policy, m *telemetry
 	return &ReviewService{reviewer: review.NewReviewer(repo, policy), metrics: m}
 }
 func (s *ReviewService) Review(ctx context.Context, id, reviewer, note string) (domain.Survey, domain.Summary, error) {
-	ctx = context.WithoutCancel(ctx)
 	survey, summary, err := s.reviewer.Review(ctx, id, reviewer, note)
 	if err == nil {
 		s.metrics.RecordReview(survey)
