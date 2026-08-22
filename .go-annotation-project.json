@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "name": "canopy-signal-archive",
+  "summary": "本地生态声学调查信号归档服务",
+  "user_roles": [
+    "调查员",
+    "复核员",
+    "研究协调员"
+  ],
+  "entities": [
+    "survey",
+    "sample",
+    "review",
+    "summary"
+  ],
+  "workflows": [
+    {
+      "id": "create-survey",
+      "name": "创建调查批次",
+      "actor": "调查员",
+      "entry": "POST /v1/surveys",
+      "steps": [
+        "校验调查名称、地点和开始时间",
+        "创建 collecting 状态的批次并返回标识"
+      ],
+      "success": "返回 collecting 调查批次",
+      "failure": "输入无效返回结构化错误",
+      "verification": "HTTP 创建后读取批次状态"
+    },
+    {
+      "id": "ingest-sample",
+      "name": "加入声学样本",
+      "actor": "调查员",
+      "entry": "POST /v1/surveys/{id}/samples",
+      "steps": [
+        "校验时长和峰值频率",
+        "规范化传感器标识、分类并存储样本"
+      ],
+      "success": "返回规范化样本和质量分数",
+      "failure": "关闭批次或非法参数返回结构化错误",
+      "verification": "HTTP 加入样本后摘要计数增加"
+    },
+    {
+      "id": "review-survey",
+      "name": "复核调查批次",
+      "actor": "复核员",
+      "entry": "POST /v1/surveys/{id}/review",
+      "steps": [
+        "聚合样本风险和分类计数",
+        "保存复核意见并转换批次状态"
+      ],
+      "success": "返回 reviewed 或 needs-attention 状态",
+      "failure": "不存在批次返回 not found",
+      "verification": "HTTP 复核后读取状态"
+    },
+    {
+      "id": "inspect-summary",
+      "name": "查询调查摘要",
+      "actor": "研究协调员",
+      "entry": "GET /v1/surveys/{id}/summary",
+      "steps": [
+        "读取批次和样本快照",
+        "聚合数量、分类和风险标签"
+      ],
+      "success": "返回稳定的摘要 JSON",
+      "failure": "不存在批次返回 not found",
+      "verification": "HTTP 查询摘要包含样本计数"
+    }
+  ],
+  "module_plan": [
+    {
+      "package": "internal/domain",
+      "workflow_ids": [
+        "create-survey",
+        "ingest-sample",
+        "review-survey",
+        "inspect-summary"
+      ]
+    },
+    {
+      "package": "internal/store",
+      "workflow_ids": [
+        "create-survey",
+        "ingest-sample",
+        "review-survey",
+        "inspect-summary"
+      ]
+    },
+    {
+      "package": "internal/ingest",
+      "workflow_ids": [
+        "ingest-sample"
+      ]
+    },
+    {
+      "package": "internal/classify",
+      "workflow_ids": [
+        "ingest-sample",
+        "review-survey"
+      ]
+    },
+    {
+      "package": "internal/review",
+      "workflow_ids": [
+        "review-survey"
+      ]
+    },
+    {
+      "package": "internal/service",
+      "workflow_ids": [
+        "create-survey",
+        "ingest-sample",
+        "review-survey",
+        "inspect-summary"
+      ]
+    },
+    {
+      "package": "internal/httpapi",
+      "workflow_ids": [
+        "create-survey",
+        "ingest-sample",
+        "review-survey",
+        "inspect-summary"
+      ]
+    },
+    {
+      "package": "internal/export",
+      "workflow_ids": [
+        "inspect-summary"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "create survey HTTP API",
+      "workflow_ids": [
+        "create-survey"
+      ]
+    },
+    {
+      "name": "sample ingestion HTTP API",
+      "workflow_ids": [
+        "ingest-sample"
+      ]
+    },
+    {
+      "name": "review HTTP API",
+      "workflow_ids": [
+        "review-survey"
+      ]
+    },
+    {
+      "name": "summary HTTP API",
+      "workflow_ids": [
+        "inspect-summary"
+      ]
+    }
+  ]
+}
