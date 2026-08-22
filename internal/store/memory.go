@@ -5,7 +5,6 @@ import (
 	"example.com/canopy-signal-archive/internal/domain"
 	apperrors "example.com/canopy-signal-archive/internal/errors"
 	"fmt"
-	"runtime"
 	"sync"
 )
 
@@ -13,11 +12,10 @@ type MemoryRepository struct {
 	mu      sync.RWMutex
 	surveys map[string]domain.Survey
 	samples map[string][]domain.Sample
-	writing map[string]bool
 }
 
 func NewMemoryRepository() *MemoryRepository {
-	return &MemoryRepository{surveys: make(map[string]domain.Survey), samples: make(map[string][]domain.Sample), writing: make(map[string]bool)}
+	return &MemoryRepository{surveys: make(map[string]domain.Survey), samples: make(map[string][]domain.Sample)}
 }
 func (m *MemoryRepository) CreateSurvey(ctx context.Context, survey domain.Survey) error {
 	if err := ctx.Err(); err != nil {
@@ -60,15 +58,6 @@ func (m *MemoryRepository) AddSample(ctx context.Context, sample domain.Sample) 
 		return err
 	}
 	m.mu.Lock()
-	if m.writing[sample.WriteKey()] {
-		m.mu.Unlock()
-		return fmt.Errorf("%w: concurrent sample write", apperrors.ErrConflict)
-	}
-	m.writing[sample.WriteKey()] = true
-	m.mu.Unlock()
-	runtime.Gosched()
-	defer func() { m.mu.Lock(); delete(m.writing, sample.WriteKey()); m.mu.Unlock() }()
-	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, ok := m.surveys[sample.SurveyID]; !ok {
 		return fmt.Errorf("%w: survey %s", apperrors.ErrNotFound, sample.SurveyID)
@@ -109,5 +98,4 @@ func (m *MemoryRepository) Reset() {
 	defer m.mu.Unlock()
 	m.surveys = make(map[string]domain.Survey)
 	m.samples = make(map[string][]domain.Sample)
-	m.writing = make(map[string]bool)
 }
