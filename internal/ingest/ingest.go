@@ -41,21 +41,7 @@ func (p *Pipeline) Persist(ctx context.Context, sample domain.Sample) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return p.persistWithRetry(ctx, sample, 2)
-}
-
-func (p *Pipeline) persistWithRetry(ctx context.Context, sample domain.Sample, attempts int) error {
-	var err error
-	for attempt := 0; attempt < attempts; attempt++ {
-		if err = p.repo.AddSample(ctx, sample); err == nil {
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		time.Sleep(time.Duration(attempt+1) * time.Millisecond)
-	}
-	return err
+	return p.repo.AddSample(ctx, sample)
 }
 func (p *Pipeline) Ingest(ctx context.Context, survey domain.Survey, sample domain.Sample) (domain.Sample, error) {
 	prepared, err := p.Prepare(ctx, survey, sample)

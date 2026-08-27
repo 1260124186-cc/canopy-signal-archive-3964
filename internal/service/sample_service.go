@@ -4,14 +4,11 @@ import (
 	"context"
 	"example.com/canopy-signal-archive/internal/classify"
 	"example.com/canopy-signal-archive/internal/domain"
-	apperrors "example.com/canopy-signal-archive/internal/errors"
 	"example.com/canopy-signal-archive/internal/ids"
 	"example.com/canopy-signal-archive/internal/ingest"
 	"example.com/canopy-signal-archive/internal/store"
 	"example.com/canopy-signal-archive/internal/telemetry"
 	"example.com/canopy-signal-archive/internal/validation"
-	"fmt"
-	"sync"
 	"time"
 )
 
@@ -21,22 +18,12 @@ type SampleService struct {
 	catalog  *classify.Catalog
 	ids      *ids.Generator
 	metrics  *telemetry.Metrics
-	busyMu   sync.Mutex
-	busy     bool
 }
 
 func NewSampleService(repo store.Repository, n *ingest.Normalizer, c *classify.Catalog, m *telemetry.Metrics) *SampleService {
 	return &SampleService{repo: repo, pipeline: ingest.NewPipeline(repo, n), catalog: c, ids: ids.NewGenerator(), metrics: m}
 }
 func (s *SampleService) Add(ctx context.Context, surveyID, sensor string, duration, peak int) (domain.Sample, error) {
-	s.busyMu.Lock()
-	if s.busy {
-		s.busyMu.Unlock()
-		return domain.Sample{}, fmt.Errorf("%w: sample service is busy", apperrors.ErrConflict)
-	}
-	s.busy = true
-	s.busyMu.Unlock()
-	defer func() { s.busyMu.Lock(); s.busy = false; s.busyMu.Unlock() }()
 	if err := validation.SampleInput(sensor, duration, peak); err != nil {
 		return domain.Sample{}, err
 	}
