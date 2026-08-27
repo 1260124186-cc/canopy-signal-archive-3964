@@ -98,9 +98,10 @@ func (h *Handler) review(w http.ResponseWriter, r *http.Request, id string) {
 	writeOK(w, map[string]any{"survey": survey, "summary": summary})
 }
 func (h *Handler) summary(w http.ResponseWriter, r *http.Request, id string) {
-	// Summary generation owns a reusable export resource for the request.
-	// The handler also closes it when the response scope ends.
-	defer h.summaries.Close()
+	// The summary builder is a long-lived, shared, reusable resource whose
+	// lifecycle is owned by the process (see main.go). It must not be closed
+	// per request, otherwise subsequent summary queries fail at the closed
+	// guard until the service is restarted.
 	summary, err := h.summaries.Get(r.Context(), id)
 	if err != nil {
 		writeError(w, err)
