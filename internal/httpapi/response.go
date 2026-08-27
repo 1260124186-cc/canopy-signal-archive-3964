@@ -20,7 +20,7 @@ func writeError(w http.ResponseWriter, err error) {
 		status = http.StatusNotFound
 	case errors.Is(err, apperrors.ErrInvalid):
 		status = http.StatusBadRequest
-	case errors.Is(err, apperrors.ErrClosed), errors.Is(err, apperrors.ErrConflict), errors.Is(err, apperrors.ErrAlertState):
+	case errors.Is(err, apperrors.ErrClosed), errors.Is(err, apperrors.ErrConflict):
 		status = http.StatusConflict
 	case errors.Is(err, contextCanceled()):
 		status = http.StatusRequestTimeout
